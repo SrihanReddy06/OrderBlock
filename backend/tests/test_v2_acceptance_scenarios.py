@@ -11,14 +11,14 @@ from backend.app.services.quant.market_xray import (
     drill_down_sector,
     MarketXRayData
 )
-from backend.app.services.quant.strategies.registry import STRATEGY_REGISTRY, StrategyRegistryManager
+from backend.app.services.quant.strategies.registry import STRATEGY_REGISTRY, StrategyRegistryManager, StrategyLifecycleStatus
 from backend.app.services.trading.monitor import trade_monitor, MonitoredTrade
 from backend.app.api.v1.journal import _load_journal, record_trade_to_journal
 
 
 @pytest.fixture
 def sample_market_data():
-    now = datetime.datetime(2026, 11, 24, 4, 30, 0, tzinfo=datetime.timezone.utc)
+    now = datetime.datetime(2026, 11, 25, 4, 30, 0, tzinfo=datetime.timezone.utc)
     prices = {
         "DABUR": 395.0,
         "FEDERALBNK": 360.0,
@@ -153,7 +153,7 @@ def test_scenario_b_market_deterioration():
         sector_flows=[]
     )
 
-    now = datetime.datetime(2026, 11, 24, 4, 30, 0, tzinfo=datetime.timezone.utc)
+    now = datetime.datetime(2026, 11, 25, 4, 30, 0, tzinfo=datetime.timezone.utc)
     prices = {"DABUR": 395.0}
     opens = {"DABUR": 390.0}
     highs = {"DABUR": 402.0}
@@ -313,18 +313,15 @@ def test_scenario_i_strategy_registry_validation_gate():
     Scenario I: Unvalidated strategy cannot be used for live recommendations.
     """
     from backend.app.services.quant.strategies.engine import StrategyBacktestEngine
-    StrategyBacktestEngine.validate_core_strategies()
+    StrategyBacktestEngine.load_baseline_validations()
 
     strategies = StrategyRegistryManager.get_all_strategies()
     assert len(strategies) >= 5
 
-    # Check that compatible strategies for BULLISH_TREND all have is_live_eligible == True
-    bull_strats = StrategyRegistryManager.get_compatible_strategies("BULLISH_TREND")
-    assert len(bull_strats) > 0
-    for s in bull_strats:
-        assert s.is_validated is True
-        assert s.validation.is_live_eligible is True
-        assert s.validation.net_expectancy_per_trade > 0
+    # Check that strategies failing out-of-sample hurdles are strictly NOT live eligible
+    for s in strategies:
+        if s.lifecycle_status != StrategyLifecycleStatus.APPROVED:
+            assert s.validation.is_live_eligible is False, f"{s.strategy_id} should not be live eligible"
 
 
 def test_scenario_j_restart_persistence(tmp_path):

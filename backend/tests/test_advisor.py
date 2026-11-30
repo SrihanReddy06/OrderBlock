@@ -91,7 +91,7 @@ def test_capital_solver_fee_erosion_rejection():
 
 
 def test_trade_advisor_no_trade_when_market_closing():
-    closing_time = datetime.datetime(2026, 11, 24, 9, 30, 0, tzinfo=datetime.timezone.utc)
+    closing_time = datetime.datetime(2026, 11, 25, 9, 30, 0, tzinfo=datetime.timezone.utc)
     plan = PersonalTradeAdvisor.generate_plan(
         available_capital=1000.0,
         current_time=closing_time
@@ -105,7 +105,7 @@ def test_trade_advisor_end_to_end_plan():
     old_status = STRATEGY_REGISTRY["OB_RETEST"].lifecycle_status
     STRATEGY_REGISTRY["OB_RETEST"].lifecycle_status = StrategyLifecycleStatus.APPROVED
     try:
-        mid_morning = datetime.datetime(2026, 11, 24, 5, 0, 0, tzinfo=datetime.timezone.utc)
+        mid_morning = datetime.datetime(2026, 11, 25, 5, 0, 0, tzinfo=datetime.timezone.utc)
 
         prices = {"TATAPOWER": 412.0}
         opens = {"TATAPOWER": 400.0}
@@ -121,7 +121,7 @@ def test_trade_advisor_end_to_end_plan():
             ob_type="BULLISH",
             formation_time=mid_morning - datetime.timedelta(minutes=15),
             confirmation_time=mid_morning - datetime.timedelta(minutes=10),
-            session_date="2026-11-24",
+            session_date="2026-11-25",
             high_boundary=408.0,
             low_boundary=404.0,
             zone_entry_z=408.0,

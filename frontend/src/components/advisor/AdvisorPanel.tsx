@@ -47,6 +47,7 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
   const [selectedStrategy, setSelectedStrategy] = useState<string>('OB_RETEST');
   const [loading, setLoading] = useState<boolean>(false);
   const [plan, setPlan] = useState<ConditionalTradePlan | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Guided Workflow Modal
   const [showWizard, setShowWizard] = useState<boolean>(false);
@@ -58,6 +59,7 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
 
   const handleGeneratePlan = async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const res = await api.generatePlan({
         capital,
@@ -74,8 +76,13 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
       if (res.allocated_quantity) {
         setActualFilledQty(res.allocated_quantity.toString());
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to generate trade plan', err);
+      setErrorMsg(
+        err?.response?.data?.detail ||
+        err?.message ||
+        'Unable to connect to backend server. Ensure FastAPI backend is running on http://localhost:8000.'
+      );
     } finally {
       setLoading(false);
     }
@@ -276,6 +283,22 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Backend Unreachable Alert */}
+      {errorMsg && (
+        <div className="bg-[#FF3B53]/10 border border-[#FF3B53]/40 rounded-xl p-4 text-xs font-mono text-[#FF3B53] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertOctagon className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <button
+            onClick={handleGeneratePlan}
+            className="px-3 py-1.5 bg-[#FF3B53]/20 hover:bg-[#FF3B53]/30 border border-[#FF3B53]/50 rounded text-white text-[11px] font-bold tracking-wider self-start sm:self-auto transition-all"
+          >
+            Retry Connection
+          </button>
+        </div>
+      )}
 
       {/* Plan Evaluation Output */}
       {plan && (
