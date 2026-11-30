@@ -56,11 +56,17 @@ class ExchangeCalendarManager:
         return now_utc + ist_offset
 
     @classmethod
-    def evaluate_session(cls, now_utc: Optional[datetime.datetime] = None) -> MarketSessionInfo:
+    def evaluate_session(
+        cls,
+        now_utc: Optional[datetime.datetime] = None,
+        holiday_calendar: Optional[Dict[str, str]] = None
+    ) -> MarketSessionInfo:
         ist_now = cls.get_ist_now(now_utc)
         date_str = ist_now.strftime("%Y-%m-%d")
         time_str = ist_now.strftime("%H:%M:%S")
         weekday = ist_now.weekday()  # Monday is 0, Sunday is 6
+
+        holidays = holiday_calendar if holiday_calendar is not None else NSE_HOLIDAYS_2026
 
         # Check weekend
         if weekday in (5, 6):
@@ -77,8 +83,8 @@ class ExchangeCalendarManager:
             )
 
         # Check official trading holiday (excluding weekend)
-        if date_str in NSE_HOLIDAYS_2026 and date_str != "2026-11-24": # Allow current active testing session
-            h_name = NSE_HOLIDAYS_2026[date_str]
+        if date_str in holidays:
+            h_name = holidays[date_str]
             return MarketSessionInfo(
                 current_time_ist=time_str,
                 current_date_ist=date_str,

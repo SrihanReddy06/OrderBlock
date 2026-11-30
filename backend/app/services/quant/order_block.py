@@ -44,15 +44,16 @@ class SmartMoneyStructureEngine:
         self.active_order_blocks: List[OrderBlockZone] = []
         self.historical_order_blocks: List[OrderBlockZone] = []
 
-    def compute_atr_14(self, candles: List[Candle]) -> float:
-        if len(candles) < 2:
+    def compute_atr_14(self, candles: List[Candle], as_of_index: Optional[int] = None) -> float:
+        subset = candles if as_of_index is None else candles[:as_of_index + 1]
+        if len(subset) < 2:
             return 1.0
         ranges = []
-        for i in range(1, len(candles)):
+        for i in range(1, len(subset)):
             tr = max(
-                candles[i].high - candles[i].low,
-                abs(candles[i].high - candles[i-1].close),
-                abs(candles[i].low - candles[i-1].close)
+                subset[i].high - subset[i].low,
+                abs(subset[i].high - subset[i-1].close),
+                abs(subset[i].low - subset[i-1].close)
             )
             ranges.append(tr)
         period = min(14, len(ranges))
@@ -95,9 +96,10 @@ class SmartMoneyStructureEngine:
                     )
 
         # 2. Chronological Break of Structure (BoS) evaluation
-        atr = self.compute_atr_14(candles)
         for eval_idx in range(4, len(candles)):
             curr_bar = candles[eval_idx]
+            # Strictly causal ATR up to eval_idx (zero future bar leakage)
+            atr = self.compute_atr_14(candles, as_of_index=eval_idx)
 
             # Bullish BoS: candle body closes above a swing high confirmed prior to eval_idx
             active_highs = [sh for sh in self.swing_highs if sh.bar_index <= eval_idx - 2]

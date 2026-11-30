@@ -1,6 +1,15 @@
 import datetime
+from enum import Enum
 from typing import Dict, List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class DataQualityState(str, Enum):
+    VALID = "VALID"
+    STALE = "STALE"
+    INCOMPLETE = "INCOMPLETE"
+    INVALID = "INVALID"
+    UNAVAILABLE = "UNAVAILABLE"
 
 
 class Tick(BaseModel):
@@ -11,6 +20,7 @@ class Tick(BaseModel):
     open_interest: Optional[int] = None
     bid: Optional[float] = None
     ask: Optional[float] = None
+    data_quality: DataQualityState = DataQualityState.VALID
 
 
 class Candle(BaseModel):
@@ -24,6 +34,15 @@ class Candle(BaseModel):
     volume: int
     vwap: float
     is_closed: bool = False
+    data_quality: DataQualityState = DataQualityState.VALID
+
+    def validate_ohlc(self) -> bool:
+        """Enforces strictly causal OHLC and volume physical constraints"""
+        if self.open <= 0 or self.high <= 0 or self.low <= 0 or self.close <= 0 or self.volume < 0:
+            return False
+        if self.high < max(self.open, self.close) or self.low > min(self.open, self.close):
+            return False
+        return True
 
 
 class CandleAggregator:
