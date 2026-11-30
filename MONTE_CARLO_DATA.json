@@ -1,0 +1,13 @@
+{
+  "strategy_id": "MOMENTUM_CONTINUATION",
+  "sample_trades": 119,
+  "monte_carlo_10k_paths": {
+    "p_ruin_20pct": 0.0,
+    "p_ruin_30pct": 0.0,
+    "p_ruin_50pct": 0.0,
+    "max_dd_95th": 9.86,
+    "max_dd_99th": 12.81,
+    "median_ending_equity": 103307.24
+  },
+  "deflated_sharpe_ratio_prob": 1.0
+}
