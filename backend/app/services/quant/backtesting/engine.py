@@ -41,6 +41,12 @@ class EventDrivenBacktester:
         broker: str = "GROWW",
         train_test_split: float = 0.70,
         slippage_multiplier: float = 1.0,
+        tick_size: Optional[float] = None,
+        zero_cost_mode: bool = False,
+        brokerage_only_mode: bool = False,
+        slippage_only_mode: bool = False,
+        spread_only_mode: bool = False,
+        cost_multiplier: float = 1.0,
         start_date: Optional[str] = None,
         end_date: Optional[str] = None,
         dataset_hash: str = "UNKNOWN_HASH",
@@ -127,8 +133,13 @@ class EventDrivenBacktester:
         execution_sim = ExecutionSimulator(
             broker_name=broker,
             slippage_multiplier=slippage_multiplier,
-            tick_size=0.05,
-            max_holding_bars=strat.max_holding_bars if strat else 40
+            tick_size=tick_size,
+            max_holding_bars=strat.max_holding_bars if strat else 40,
+            zero_cost_mode=zero_cost_mode,
+            brokerage_only_mode=brokerage_only_mode,
+            slippage_only_mode=slippage_only_mode,
+            spread_only_mode=spread_only_mode,
+            cost_multiplier=cost_multiplier
         )
 
         # Instantiate per-symbol deterministic strategies
@@ -258,7 +269,8 @@ class EventDrivenBacktester:
             "cost_sensitivity_1_5x_net_pnl": metrics.cost_sensitivity_1_5x_net_pnl,
             "is_approved": is_approved,
             "rejection_reasons": rejection_reasons,
-            "trades_sample": portfolio.closed_trades[-15:]
+            "trades_sample": portfolio.closed_trades[-15:],
+            "all_closed_trades": portfolio.closed_trades
         }
 
         if persist_run:

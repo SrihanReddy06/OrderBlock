@@ -20,6 +20,12 @@ class ActivePosition(BaseModel):
     market_regime: str = "UNKNOWN"
     is_out_of_sample: bool = False
     holding_bars: int = 0
+    mfe: float = 0.0
+    mae: float = 0.0
+    planned_entry: float = 0.0
+    signal_time: str = ""
+    rvol: float = 1.0
+    volatility_atr: float = 0.0
 
 
 class PortfolioManager:
@@ -81,7 +87,9 @@ class PortfolioManager:
             entry_slippage=fill.slippage,
             market_regime=fill.market_regime,
             is_out_of_sample=fill.is_out_of_sample,
-            holding_bars=0
+            holding_bars=0,
+            planned_entry=fill.fill_price - (fill.slippage / max(1, fill.quantity)),
+            signal_time=fill.timestamp.strftime("%Y-%m-%d %H:%M:%S")
         )
         self.open_positions[fill.trade_id] = pos
         return True
@@ -105,6 +113,9 @@ class PortfolioManager:
         self.total_taxes = round(self.total_taxes + fill.statutory_taxes, 2)
         self.total_slippage = round(self.total_slippage + fill.slippage, 2)
 
+        stop_dist = round(abs(pos.entry_price - pos.stop_loss_price), 2)
+        target_dist = round(abs(pos.target_price - pos.entry_price), 2)
+
         trade_rec = {
             "trade_id": pos.trade_id,
             "session_date": pos.entry_time[:10],
@@ -112,13 +123,23 @@ class PortfolioManager:
             "strategy_id": pos.strategy_id,
             "direction": pos.direction,
             "quantity": pos.quantity,
+            "signal_time": pos.signal_time,
             "entry_time": pos.entry_time,
+            "expected_entry": round(pos.planned_entry, 2),
             "entry_price": pos.entry_price,
             "target_price": pos.target_price,
             "stop_loss_price": pos.stop_loss_price,
+            "stop_loss_distance": stop_dist,
+            "target_distance": target_dist,
             "exit_time": fill.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
             "exit_price": fill.fill_price,
             "exit_reason": fill.exit_reason,
+            "holding_bars": pos.holding_bars,
+            "holding_duration_mins": pos.holding_bars * 5,
+            "mfe": round(pos.mfe, 2),
+            "mae": round(pos.mae, 2),
+            "mfe_pct": round((pos.mfe / max(1.0, pos.entry_price)) * 100.0, 2),
+            "mae_pct": round((pos.mae / max(1.0, pos.entry_price)) * 100.0, 2),
             "gross_pnl": gross_pnl,
             "brokerage": round(pos.entry_charges * 0.5 + fill.commission, 2),
             "statutory_taxes": round(tot_charges - (pos.entry_charges * 0.5 + fill.commission), 2),
@@ -139,7 +160,6 @@ class PortfolioManager:
             for pos in self.open_positions.values():
                 curr_p = current_prices.get(pos.symbol, pos.entry_price)
                 pos.current_price = curr_p
-                pos.holding_bars += 1
                 unrealized_pnl += (curr_p - pos.entry_price) * pos.quantity
                 holdings_value += (curr_p * pos.quantity)
 

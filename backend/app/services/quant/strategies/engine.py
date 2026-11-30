@@ -96,6 +96,7 @@ class BacktestResult(BaseModel):
     rejection_reasons: List[str] = Field(default_factory=list)
     regime_breakdown: List[RegimePerformance] = Field(default_factory=list)
     trades_sample: List[HistoricalBacktestTrade] = Field(default_factory=list)
+    all_closed_trades: List[Dict] = Field(default_factory=list)
 
 
 def calculate_wilson_ci(wins: int, total: int, z: float = 1.96) -> Tuple[float, float]:

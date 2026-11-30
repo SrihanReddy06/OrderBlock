@@ -262,6 +262,12 @@ class UniverseManager:
     def get_meta(self, symbol: str) -> Optional[StockMeta]:
         return self._universe.get(symbol.upper())
 
+    def get_tick_size(self, symbol: str) -> float:
+        meta = self.get_meta(symbol)
+        if meta and meta.tick_size and meta.tick_size > 0:
+            return float(meta.tick_size)
+        return 0.05
+
     def get_sector_stocks(self, sector: str) -> List[str]:
         return self._sector_map.get(sector.upper(), [])
 
