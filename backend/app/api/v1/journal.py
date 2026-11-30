@@ -68,87 +68,13 @@ def _load_journal() -> List[Dict]:
     if os.path.exists(JOURNAL_FILE):
         try:
             with open(JOURNAL_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+                content = f.read().strip()
+                if content:
+                    return json.loads(content)
         except Exception as e:
             logger.error(f"Failed to read journal file: {e}")
-
-    # Initial seed trades representing realistic executed trades
-    initial_seed = [
-        {
-            "trade_id": "JRNL_001",
-            "date": "2026-11-18",
-            "symbol": "TCS",
-            "strategy_id": "OB_RETEST",
-            "market_regime": "BULLISH_TREND",
-            "sector": "IT",
-            "direction": "LONG",
-            "quantity": 1,
-            "planned_entry": 2420.00,
-            "actual_entry": 2420.50,
-            "actual_exit": 2485.00,
-            "gross_pnl": 64.50,
-            "brokerage_and_taxes": 7.80,
-            "net_pnl": 56.70,
-            "exit_reason": "TARGET_REACHED",
-            "notes": "Disciplined entry at 5m order block. IT sector was leading at +1.8%."
-        },
-        {
-            "trade_id": "JRNL_002",
-            "date": "2026-11-20",
-            "symbol": "DABUR",
-            "strategy_id": "OB_RETEST",
-            "market_regime": "BULLISH_TREND",
-            "sector": "FMCG",
-            "direction": "LONG",
-            "quantity": 2,
-            "planned_entry": 394.00,
-            "actual_entry": 394.20,
-            "actual_exit": 403.00,
-            "gross_pnl": 17.60,
-            "brokerage_and_taxes": 4.10,
-            "net_pnl": 13.50,
-            "exit_reason": "TARGET_REACHED",
-            "notes": "Affordable FMCG setup for small capital. Held smoothly to target."
-        },
-        {
-            "trade_id": "JRNL_003",
-            "date": "2026-11-21",
-            "symbol": "TATAMOTORS",
-            "strategy_id": "SECTOR_MOMENTUM",
-            "market_regime": "RANGE_BOUND",
-            "sector": "AUTO",
-            "direction": "LONG",
-            "quantity": 1,
-            "planned_entry": 780.00,
-            "actual_entry": 780.00,
-            "actual_exit": 768.00,
-            "gross_pnl": -12.00,
-            "brokerage_and_taxes": 3.40,
-            "net_pnl": -15.40,
-            "exit_reason": "STOP_LOSS_REACHED",
-            "notes": "Strict stop-loss respected at S1 invalidation. Avoided holding into close."
-        },
-        {
-            "trade_id": "JRNL_004",
-            "date": "2026-11-24",
-            "symbol": "PERSISTENT",
-            "strategy_id": "MOMENTUM_CONTINUATION",
-            "market_regime": "BULLISH_TREND",
-            "sector": "IT",
-            "direction": "LONG",
-            "quantity": 1,
-            "planned_entry": 6160.00,
-            "actual_entry": 6162.00,
-            "actual_exit": 6280.00,
-            "gross_pnl": 118.00,
-            "brokerage_and_taxes": 14.20,
-            "net_pnl": 103.80,
-            "exit_reason": "TARGET_REACHED",
-            "notes": "One-sided expansion flag breakout in leading IT sector."
-        }
-    ]
-    _save_journal(initial_seed)
-    return initial_seed
+    # An empty trading journal must remain empty. Do not load fake trades.
+    return []
 
 
 def _save_journal(records: List[Dict]):
@@ -231,8 +157,6 @@ async def get_journal_trades(environment: Optional[str] = "LIVE"):
     all_recs = _load_journal()
     if environment == "ALL" or not environment:
         return all_recs
-    elif environment == "LIVE":
-        return [r for r in all_recs if r.get("environment") in ("LIVE", "HISTORICAL_SAMPLE")]
     else:
         return [r for r in all_recs if r.get("environment") == environment]
 
@@ -244,8 +168,6 @@ async def get_journal_stats(environment: Optional[str] = "LIVE"):
         records = _load_quarantine()
     elif environment == "ALL" or not environment:
         records = _load_journal()
-    elif environment == "LIVE":
-        records = [r for r in _load_journal() if r.get("environment") in ("LIVE", "HISTORICAL_SAMPLE")]
     else:
         records = [r for r in _load_journal() if r.get("environment") == environment]
 

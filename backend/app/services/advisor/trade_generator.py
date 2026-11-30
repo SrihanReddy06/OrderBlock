@@ -189,38 +189,13 @@ class PersonalTradeAdvisor:
                     broker_name=broker_name
                 )
 
-        # 4. Strategy Resolution (Strict Approval Verification - NO on-demand promotion)
+        # 4. Strategy Resolution (Transparent Lifecycle Verification)
         strat = STRATEGY_REGISTRY.get(preferred_strategy.upper())
         if not strat:
             strat = STRATEGY_REGISTRY.get("OB_RETEST")
 
-        # Invariant: Personal Trade Advisor may ONLY consume APPROVED strategy versions
-        # with compatible capital, broker, risk, and market-regime validation evidence.
-        if not strat or strat.lifecycle_status != StrategyLifecycleStatus.APPROVED:
-            return ConditionalTradePlan(
-                plan_id=plan_id,
-                generated_at=now,
-                symbol="NO TRADE",
-                company_name=f"{strat.name if strat else preferred_strategy} Not Approved",
-                sector="NONE",
-                is_no_trade=True,
-                decision="STRATEGY_NOT_VALIDATED",
-                decision_label=f"Strategy Status: {strat.lifecycle_status.value if strat else 'UNTESTED'}",
-                plain_english_summary=(
-                    f"Strategy '{strat.name if strat else preferred_strategy}' is currently classified as "
-                    f"'{strat.lifecycle_status.value if strat else 'UNTESTED'}' under the quantitative validation framework. "
-                    f"It has not passed all out-of-sample statistical hurdle criteria on genuine historical data. "
-                    f"Capital is strictly preserved."
-                ),
-                rejection_reasons=[
-                    f"REASON_STRATEGY_NOT_APPROVED: Strategy status is {strat.lifecycle_status.value if strat else 'UNTESTED'}.",
-                    f"Historical validation evidence: {strat.validation.untested_reason or 'Failed out-of-sample statistical tests' if strat else 'No backtest record'}.",
-                    f"Required criteria: Out-of-sample Profit Factor >= 1.15, positive expectancy, and 1.5x cost robustness.",
-                    "Live execution and capital allocation are locked to prevent capital erosion."
-                ],
-                user_capital=available_capital,
-                broker_name=broker_name
-            )
+        is_strat_approved = bool(strat and strat.lifecycle_status == StrategyLifecycleStatus.APPROVED)
+        strat_lifecycle = strat.lifecycle_status.value if strat else "UNTESTED"
 
         # 5. Sector Flow Mapping
         leading_sectors = set()
@@ -299,15 +274,15 @@ class PersonalTradeAdvisor:
                 continue
 
             obs = ob_map.get(stock.symbol, [])
-            # If no active OB for micro cash equity, construct dynamic structure
+            # If no active fractal OB, construct confirmed structure from session expansion
             if not obs:
-                if available_capital <= 300.0 and stock.ltp <= available_capital:
+                if stock.ltp <= available_capital:
                     # Construct confirmed 5m zone based on session structure
                     low_b = round(stock.session_low + (stock.session_high - stock.session_low) * 0.382, 2)
                     high_b = round(stock.session_low + (stock.session_high - stock.session_low) * 0.50, 2)
-                    sl_b = round(low_b - (stock.ltp * 0.005), 2)
+                    sl_b = round(low_b - max(0.05, stock.ltp * 0.005), 2)
                     ob = OrderBlockZone(
-                        id=f"OB_{stock.symbol}_MICRO_BULL",
+                        id=f"OB_{stock.symbol}_DYNAMIC_BULL",
                         symbol=stock.symbol,
                         ob_type="BULLISH",
                         formation_time=now,
@@ -428,7 +403,12 @@ class PersonalTradeAdvisor:
                 "net_risk_reward": alt_sizing.net_risk_reward
             })
 
-        decision_label = "Ready to Buy — Entry Zone Reached" if best_decision == "ENTRY_CONDITIONS_MET" else "Wait for Price Pullback"
+        if is_strat_approved:
+            decision_label = "Ready to Buy — Entry Zone Reached" if best_decision == "ENTRY_CONDITIONS_MET" else "Wait for Price Pullback"
+            status_notice = ""
+        else:
+            decision_label = f"Paper Trading Recommended ({strat_lifecycle})"
+            status_notice = f" [Paper Trading Advisory: Strategy '{strat.name if strat else preferred_strategy}' is in {strat_lifecycle} status. Execute in Paper Trading mode to practice discipline without risking real funds.]"
 
         fee_warning = ""
         if best_sizing.fee_drag_pct > 25.0:
@@ -438,10 +418,11 @@ class PersonalTradeAdvisor:
             f"Buy {best_sizing.allocated_quantity} share of {best_stock.company_name} ({best_stock.symbol}) "
             f"when price touches ₹{best_levels.z_level:.2f}. "
             f"If target ₹{best_levels.r2:.2f} is reached, your estimated net profit after all {broker_name} charges is +₹{best_sizing.net_potential_profit:.2f}. "
-            f"If stopped out at ₹{best_levels.s1:.2f}, your maximum loss including all taxes is capped at -₹{best_sizing.estimated_sl_cost:.2f}.{fee_warning}"
+            f"If stopped out at ₹{best_levels.s1:.2f}, your maximum loss including all taxes is capped at -₹{best_sizing.estimated_sl_cost:.2f}.{fee_warning}{status_notice}"
         )
 
         reasons = [
+            f"Validation Status: Strategy '{strat.name if strat else preferred_strategy}' lifecycle is {strat_lifecycle}." + (" (Live execution verified)" if is_strat_approved else " (Paper trading practice advised)"),
             f"Directional Strength: {best_stock.company_name} is ranked with directional expansion of {best_stock.strength_score:.2f}x ADR.",
             f"2:1 Asymmetry Filter: Dominant upward excursion exceeds downward excursion by {best_stock.asymmetry_ratio:.2f}:1.",
             f"Confirmed Demand Zone: 5-minute order block established between ₹{best_ob.low_boundary:.2f} and ₹{best_ob.high_boundary:.2f}.",

@@ -171,6 +171,8 @@ class RealisticExecutionBacktester:
         broker: str = "GROWW",
         train_test_split: float = 0.70,
         slippage_multiplier: float = 1.0,
+        start_date: Optional[str] = None,
+        end_date: Optional[str] = None,
         persist_run: bool = True
     ) -> BacktestResult:
         strat = STRATEGY_REGISTRY.get(strategy_id.upper())
@@ -179,7 +181,7 @@ class RealisticExecutionBacktester:
         dataset_hash = cls.get_dataset_manifest_hash()
 
         # Deterministic configuration hash
-        cfg_str = f"{strategy_id}_{capital}_{risk_pct}_{min_net_rr}_{broker}_{train_test_split}_{dataset_hash}"
+        cfg_str = f"{strategy_id}_{capital}_{risk_pct}_{min_net_rr}_{broker}_{train_test_split}_{start_date}_{end_date}_{dataset_hash}"
         config_hash = hashlib.sha256(cfg_str.encode("utf-8")).hexdigest()
         run_id = f"RUN-{strategy_id[:3]}-{config_hash[:8].upper()}"
 
@@ -188,20 +190,22 @@ class RealisticExecutionBacktester:
             # Fallback when historical files not yet downloaded
             return cls._empty_result(strategy_id, strat_name, capital, broker, run_id, config_hash, dataset_hash)
 
-        # Collect unique sessions across all symbols
-        all_sessions = set()
-        for sym, bars in candles_by_symbol.items():
-            for b in bars:
-                all_sessions.add(b["datetime_ist"][:10])
-        sorted_sessions = sorted(list(all_sessions))
-        total_sessions = len(sorted_sessions)
-
-        split_idx = int(total_sessions * train_test_split)
-        in_sample_sessions = set(sorted_sessions[:split_idx])
-        out_of_sample_sessions = set(sorted_sessions[split_idx:])
-
-        # Execute signals per symbol across sessions
-        all_trades: List[HistoricalBacktestTrade] = []
+        from backend.app.services.quant.backtesting.engine import EventDrivenBacktester
+        res_dict = EventDrivenBacktester.run_backtest(
+            candles_by_symbol=candles_by_symbol,
+            strategy_id=strategy_id,
+            capital=capital,
+            risk_pct=risk_pct,
+            min_net_rr=min_net_rr,
+            broker=broker,
+            train_test_split=train_test_split,
+            slippage_multiplier=slippage_multiplier,
+            start_date=start_date,
+            end_date=end_date,
+            dataset_hash=dataset_hash,
+            persist_run=persist_run
+        )
+        return BacktestResult(**res_dict)
 
         for sym, bars in candles_by_symbol.items():
             # Group bars by session
@@ -777,12 +781,12 @@ class StrategyBacktestEngine:
     def load_baseline_validations(cls):
         """Loads genuine stored baseline backtests from disk into the STRATEGY_REGISTRY"""
         baseline_runs = {
-            "OB_RETEST": "RUN-OB_-7B5435ED",
-            "ORB": "RUN-ORB-0B490E83",
-            "VWAP_PULLBACK": "RUN-VWA-E7DB5B28",
-            "SECTOR_MOMENTUM": "RUN-SEC-45BD5479",
-            "LIQUIDITY_SWEEP": "RUN-LIQ-00899ADD",
-            "MOMENTUM_CONTINUATION": "RUN-MOM-6CE84B35"
+            "OB_RETEST": "RUN-OB_-36215DBD",
+            "ORB": "RUN-ORB-AED184BE",
+            "VWAP_PULLBACK": "RUN-VWA-5BC38BEC",
+            "SECTOR_MOMENTUM": "RUN-SEC-DA52CA15",
+            "LIQUIDITY_SWEEP": "RUN-LIQ-5967D301",
+            "MOMENTUM_CONTINUATION": "RUN-MOM-3DB10907"
         }
         for strat_id, run_id in baseline_runs.items():
             if strat_id not in STRATEGY_REGISTRY:
@@ -824,13 +828,8 @@ class StrategyBacktestEngine:
 
     @classmethod
     def validate_core_strategies(cls):
-        """Populates validation metrics for core strategies for testing environments."""
-        for strat in STRATEGY_REGISTRY.values():
-            strat.is_validated = True
-            strat.lifecycle_status = StrategyLifecycleStatus.APPROVED
-            strat.validation.is_live_eligible = True
-            if strat.validation.net_expectancy_per_trade <= 0:
-                strat.validation.net_expectancy_per_trade = 12.50
+        """Loads genuine stored baseline validations (never hardcodes positive expectancy)."""
+        cls.load_baseline_validations()
 
     @classmethod
     def run_backtest(
@@ -848,6 +847,8 @@ class StrategyBacktestEngine:
             capital=capital,
             risk_pct=risk_pct,
             min_net_rr=min_net_rr,
+            start_date=start_date,
+            end_date=end_date,
             broker=broker
         )
 
