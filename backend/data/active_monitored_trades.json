@@ -1,0 +1,31 @@
+[
+  {
+    "trade_id": "TRD_HDFCBANK_000531",
+    "plan_id": "TEST_PLAN_001",
+    "symbol": "HDFCBANK",
+    "direction": "LONG",
+    "status": "TARGET_ALERT",
+    "strategy_id": "OB_RETEST",
+    "market_regime": "BULLISH_TREND",
+    "sector": "GENERAL",
+    "environment": "LIVE",
+    "planned_entry": 1720.0,
+    "actual_entry": 1720.5,
+    "target_price": 1745.0,
+    "stop_loss_price": 1710.0,
+    "quantity": 1,
+    "capital_allocated": 1000.0,
+    "current_price": 1746.0,
+    "distance_to_target_pct": -0.06,
+    "distance_to_stop_pct": 2.06,
+    "trade_duration_minutes": 0,
+    "square_off_deadline": "15:15 IST",
+    "entry_time": "2026-11-24T18:35:31.194451Z",
+    "exit_time": null,
+    "exit_price": null,
+    "gross_pnl": 25.5,
+    "brokerage_and_taxes": 4.7,
+    "net_pnl": 20.8,
+    "exit_reason": null
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "trade_id": "BT_SBIN_2026-11-03_60",
+    "session_date": "2026-11-03",
+    "symbol": "SBIN",
+    "strategy_id": "OB_RETEST",
+    "direction": "LONG",
+    "quantity": 1,
+    "entry_time": "2026-11-03 14:15:00",
+    "entry_price": 990.45,
+    "target_price": 1022.86,
+    "stop_loss_price": 975.5,
+    "exit_time": "2026-11-03 14:45:00",
+    "exit_price": 975.4,
+    "exit_reason": "STOP_LOSS_HIT",
+    "gross_pnl": -15.05,
+    "brokerage": 1.97,
+    "statutory_taxes": 0.69,
+    "slippage_cost": 0.1,
+    "net_pnl": -17.71,
+    "market_regime": "BEARISH_TREND",
+    "is_out_of_sample": true
+  }
+]

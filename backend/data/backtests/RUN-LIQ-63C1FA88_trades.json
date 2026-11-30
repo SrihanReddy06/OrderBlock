@@ -1,0 +1,24 @@
+[
+  {
+    "trade_id": "BT_PNB_2026-10-16_3",
+    "session_date": "2026-10-16",
+    "symbol": "PNB",
+    "strategy_id": "LIQUIDITY_SWEEP",
+    "direction": "LONG",
+    "quantity": 4,
+    "entry_time": "2026-10-16 09:30:00",
+    "entry_price": 114.62,
+    "target_price": 115.86,
+    "stop_loss_price": 114.38,
+    "exit_time": "2026-10-16 09:30:00",
+    "exit_price": 114.18,
+    "exit_reason": "STOP_LOSS_HIT",
+    "gross_pnl": -1.76,
+    "brokerage": 0.92,
+    "statutory_taxes": 0.3,
+    "slippage_cost": 0.8,
+    "net_pnl": -2.98,
+    "market_regime": "BEARISH_TREND",
+    "is_out_of_sample": false
+  }
+]
