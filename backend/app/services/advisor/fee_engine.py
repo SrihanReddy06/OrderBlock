@@ -4,12 +4,13 @@ from pydantic import BaseModel, Field
 
 
 class FeeConfig(BaseModel):
-    version_id: str = "GROWW_EQUITY_INTRADAY_2024_V1"
+    version_id: str = "GROWW_EQUITY_INTRADAY_2024_V2"
     effective_date: str = "2024-10-01"
     broker_name: str = "GROWW"
-    brokerage_rate: float = 0.001  # 0.1%
+    brokerage_rate: float = 0.0005  # 0.05% for Intraday (or ₹20 max)
+    brokerage_rate_delivery: float = 0.001  # 0.1% for Delivery (or ₹20 max)
     brokerage_max_per_order: float = 20.0  # Max ₹20 per executed order
-    brokerage_min_floor: float = 0.0  # Floor check where applicable
+    brokerage_min_floor: float = 0.0  # Zero minimum brokerage floor (Groww has no min fee)
     brokerage_turnover_cap_pct: float = 0.025  # Max 2.5% of trade value (SEBI cap)
     stt_rate_sell: float = 0.00025  # 0.025% on sell turnover
     stt_rate_buy: float = 0.0  # Zero on buy
@@ -23,10 +24,11 @@ class FeeConfig(BaseModel):
 
 BROKER_CONFIGS: Dict[str, FeeConfig] = {
     "GROWW": FeeConfig(
-        version_id="GROWW_EQUITY_INTRADAY_2024_V1",
+        version_id="GROWW_EQUITY_INTRADAY_2024_V2",
         effective_date="2024-10-01",
         broker_name="GROWW",
-        brokerage_rate=0.001,  # 0.1% or ₹20 max
+        brokerage_rate=0.0005,  # 0.05% or ₹20 max for Intraday Equity
+        brokerage_rate_delivery=0.001,  # 0.1% or ₹20 max for Delivery Equity
         brokerage_max_per_order=20.0,
         brokerage_min_floor=0.0,
         brokerage_turnover_cap_pct=0.025

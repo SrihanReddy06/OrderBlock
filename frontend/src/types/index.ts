@@ -201,6 +201,11 @@ export interface ConditionalTradePlan {
   max_loss_rupees?: number;
   net_risk_reward?: number;
   statistical_expectancy?: number;
+  statistical_evidence?: string;
+  execution_uncertainty?: string;
+  validation_tier?: string;
+  real_money_locked?: boolean;
+  recommended_entry_range?: [number, number];
   fee_drag_pct?: number;
   broker_name?: string;
   rejection_diagnostics?: {

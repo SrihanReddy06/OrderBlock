@@ -46,11 +46,12 @@ def test_groww_fee_breakdown_official_example():
 
 def test_groww_small_order_brokerage_rate():
     # Buy 1 share @ ₹100, Sell @ ₹105 (Turnover: ₹100 buy, ₹105 sell)
-    # 0.1% of ₹100 = ₹0.10, 0.1% of ₹105 = 0.105 (rounds to 0.10)
+    # Groww official equity intraday is 0.05% or ₹20 whichever is lower (no min floor)
+    # 0.05% of ₹100 = ₹0.05, 0.05% of ₹105 = 0.0525 (rounds to 0.05)
     res = GrowwFeeEngine.calculate_charges(quantity=1, buy_price=100.0, sell_price=105.0)
-    assert res.buy_leg.brokerage == 0.10
-    assert res.exit_leg.brokerage == 0.10
-    assert res.total_brokerage == 0.20
+    assert res.buy_leg.brokerage == 0.05
+    assert res.exit_leg.brokerage == 0.05
+    assert res.total_brokerage == 0.10
 
 
 def test_groww_separate_entry_and_exit_charges():

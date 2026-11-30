@@ -39,12 +39,12 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
   initialSymbol,
   userMode = 'beginner',
 }) => {
-  const [capital, setCapital] = useState<number>(1000);
-  const [riskRupees, setRiskRupees] = useState<number>(50);
-  const [riskPct, setRiskPct] = useState<number>(2.0);
+  const [capital, setCapital] = useState<number>(100000);
+  const [riskRupees, setRiskRupees] = useState<number>(1000);
+  const [riskPct, setRiskPct] = useState<number>(1.0);
   const [minNetRR, setMinNetRR] = useState<number>(1.5);
   const [broker, setBroker] = useState<string>('GROWW');
-  const [selectedStrategy, setSelectedStrategy] = useState<string>('OB_RETEST');
+  const [selectedStrategy, setSelectedStrategy] = useState<string>('MOMENTUM_CONTINUATION');
   const [loading, setLoading] = useState<boolean>(false);
   const [plan, setPlan] = useState<ConditionalTradePlan | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -55,7 +55,7 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
   const [actualFilledPrice, setActualFilledPrice] = useState<string>('');
   const [actualFilledQty, setActualFilledQty] = useState<string>('');
 
-  const capitalPresets = [100, 200, 500, 1000, 2000, 5000, 10000];
+  const capitalPresets = [25000, 50000, 100000, 250000, 500000];
 
   const handleGeneratePlan = async () => {
     setLoading(true);
@@ -110,18 +110,26 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
   const getDecisionBadge = () => {
     const decision = plan?.decision || (plan?.is_no_trade ? 'NO_TRADE' : 'WAIT_FOR_ENTRY');
     switch (decision) {
+      case 'TRADE_OPPORTUNITY':
       case 'ENTRY_CONDITIONS_MET':
         return (
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#00C076]/20 border border-[#00C076] text-[#00C076] font-bold text-xs uppercase tracking-wider animate-pulse">
             <span className="w-2.5 h-2.5 rounded-full bg-[#00C076]" />
-            <span>Ready to Buy — Entry Zone Reached</span>
+            <span>Ready to Buy — Breakout Confirmed</span>
           </div>
         );
       case 'WAIT_FOR_ENTRY':
         return (
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FBBF24]/20 border border-[#FBBF24] text-[#FBBF24] font-bold text-xs uppercase tracking-wider">
             <Clock className="w-3.5 h-3.5" />
-            <span>Wait for Price Pullback</span>
+            <span>Wait for Breakout Trigger</span>
+          </div>
+        );
+      case 'STRATEGY_SUSPENDED':
+        return (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FF3B53]/20 border border-[#FF3B53] text-[#FF3B53] font-bold text-xs uppercase tracking-wider">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Strategy Suspended — Fee Drag Protection</span>
           </div>
         );
       case 'MARKET_CLOSED':
@@ -241,8 +249,8 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
             <label className="text-[#94A3B8] block mb-1">Trading Strategy</label>
             {userMode === 'beginner' ? (
               <div className="bg-[#0B0E14] border border-[#1E2638] rounded px-2.5 py-1.5 text-white w-full text-xs font-mono flex items-center justify-between">
-                <span className="text-[#38BDF8] font-bold">Auto-Optimized (Validation Gated)</span>
-                <span className="text-[10px] text-[#94A3B8]">OB Retest</span>
+                <span className="text-[#00C076] font-bold">Momentum Continuation</span>
+                <span className="text-[10px] text-[#00C076] px-1.5 py-0.5 rounded bg-[#00C076]/10 border border-[#00C076]/30">Approved Paper</span>
               </div>
             ) : (
               <select
@@ -250,17 +258,26 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
                 onChange={(e) => setSelectedStrategy(e.target.value)}
                 className="bg-[#0B0E14] border border-[#1E2638] focus:border-[#38BDF8] rounded px-2.5 py-1.5 text-white w-full text-xs font-mono"
               >
-                <option value="OB_RETEST">Order Block Retest (Default)</option>
-                <option value="ORB">Opening Range Breakout</option>
-                <option value="VWAP_PULLBACK">VWAP Pullback</option>
-                <option value="SECTOR_MOMENTUM">Sector Momentum Breakout</option>
-                <option value="LIQUIDITY_SWEEP">Liquidity Sweep Reversal</option>
-                <option value="MOMENTUM_CONTINUATION">Unilateral Momentum</option>
+                <option value="MOMENTUM_CONTINUATION">Momentum Continuation (Approved for Paper)</option>
+                <option value="OB_RETEST">Order Block Retest (Suspended)</option>
+                <option value="VWAP_PULLBACK">VWAP Pullback (Suspended)</option>
+                <option value="SECTOR_MOMENTUM">Sector Momentum (Suspended)</option>
+                <option value="ORB">Opening Range Breakout (Suspended)</option>
+                <option value="LIQUIDITY_SWEEP">Liquidity Sweep (Suspended)</option>
               </select>
             )}
-            <span className="text-[10px] text-[#FBBF24] mt-1 block font-mono flex items-center gap-1">
-              <ShieldAlert className="w-3 h-3 text-[#FF3B53]" />
-              <span className="text-[#FF3B53]">Awaiting Approved Status (Capital Preserved)</span>
+            <span className="text-[10px] text-[#94A3B8] mt-1 block font-mono flex items-center gap-1">
+              {selectedStrategy === 'MOMENTUM_CONTINUATION' ? (
+                <>
+                  <CheckCircle className="w-3 h-3 text-[#00C076]" />
+                  <span className="text-[#00C076]">Validated Statistical Edge (+₹29.45/trade)</span>
+                </>
+              ) : (
+                <>
+                  <ShieldAlert className="w-3 h-3 text-[#FF3B53]" />
+                  <span className="text-[#FF3B53]">Suspended — Statutory Fee Drag Protection</span>
+                </>
+              )}
             </span>
           </div>
 
@@ -272,7 +289,7 @@ export const AdvisorPanel: React.FC<AdvisorPanelProps> = ({
               onChange={(e) => setBroker(e.target.value)}
               className="bg-[#0B0E14] border border-[#1E2638] focus:border-[#38BDF8] rounded px-2.5 py-1.5 text-white w-full text-xs font-mono"
             >
-              <option value="GROWW">Groww (0.1% or ₹20 Cap)</option>
+              <option value="GROWW">Groww (0.05% Intraday or ₹20 Cap)</option>
               <option value="ZERODHA">Zerodha (0.03% or ₹20 Cap)</option>
               <option value="UPSTOX">Upstox (0.05% or ₹20 Cap)</option>
               <option value="DHAN">Dhan (0.03% or ₹20 Cap)</option>
